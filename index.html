@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Fresh Ink</title>
+<style>
+  :root {
+    --ink: #1f3fd1;
+    --ink-soft: #eef1fd;
+    --text: #15171c;
+    --muted: #6b7180;
+    --line: #eceef2;
+    --bg: #ffffff;
+    --serif: "Iowan Old Style", "Charter", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #f3f4f6; font-family: var(--sans); color: var(--text); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* Phone frame on desktop, full screen on mobile */
+  .phone {
+    position: relative; width: 390px; height: 844px; margin: 32px auto;
+    background: var(--bg); border-radius: 44px; overflow: hidden;
+    box-shadow: 0 0 0 10px #111, 0 30px 80px rgba(0,0,0,.25);
+  }
+  @media (max-width: 500px) {
+    body { background: var(--bg); }
+    .phone { width: 100%; height: 100dvh; margin: 0; border-radius: 0; box-shadow: none; }
+  }
+
+  .screen { position: absolute; inset: 0; overflow-y: auto; padding: 0 20px 120px; display: none; }
+  .screen.active { display: block; }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* Header */
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); margin: 0 -20px; padding: 54px 20px 10px; }
+  .brand { font-family: var(--serif); font-size: 28px; font-weight: 700; letter-spacing: -.5px; margin: 0; }
+  .brand span { color: var(--ink); }
+  .sub { color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
+  .search { width: 100%; border: 1px solid var(--line); background: #f7f8fa; border-radius: 12px; padding: 10px 14px; font-size: 15px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .chip.on { background: var(--text); border-color: var(--text); color: #fff; }
+
+  /* Feed cards */
+  .card { padding: 18px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .tag { color: var(--ink); background: var(--ink-soft); padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+  .card h2 { font-family: var(--serif); font-size: 20px; line-height: 1.25; margin: 10px 0 8px; letter-spacing: -.2px; }
+  .card p { margin: 0; font-size: 15px; line-height: 1.5; color: #3a3f4a; }
+  .authors { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .actions { display: flex; gap: 18px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+  .actions button { display: flex; align-items: center; gap: 5px; }
+  .actions button.on { color: var(--ink); }
+  .actions svg { width: 19px; height: 19px; }
+  .empty { color: var(--muted); text-align: center; padding: 48px 0; font-size: 14px; }
+  .note { font-size: 11px; color: var(--muted); text-align: center; padding: 18px 0 0; }
+
+  /* Detail sheet */
+  .sheet { position: absolute; inset: 0; z-index: 20; background: var(--bg); transform: translateY(100%); transition: transform .3s ease; overflow-y: auto; padding: 54px 20px 60px; }
+  .sheet.open { transform: none; }
+  .back { font-size: 15px; color: var(--ink); margin-bottom: 16px; }
+  .sheet h1 { font-family: var(--serif); font-size: 26px; line-height: 1.2; margin: 12px 0; }
+  .seg { display: flex; background: #f2f3f6; border-radius: 10px; padding: 3px; margin: 18px 0; }
+  .seg button { flex: 1; padding: 8px; border-radius: 8px; font-size: 14px; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 600; }
+  .body { font-size: 16px; line-height: 1.65; color: #2a2e36; white-space: pre-line; }
+  .box { background: var(--ink-soft); border-radius: 14px; padding: 14px 16px; margin-top: 18px; font-size: 14px; line-height: 1.5; }
+  .box b { display: block; color: var(--ink); margin-bottom: 4px; }
+  .link { display: block; text-align: center; margin-top: 22px; padding: 13px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 14px; }
+
+  /* Post form */
+  h1.title { font-family: var(--serif); font-size: 28px; margin: 0; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
+  label small { font-weight: 400; color: var(--muted); }
+  input, textarea, select { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 15px; background: #fff; }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+  .primary { width: 100%; margin-top: 24px; padding: 15px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; }
+  .toast { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+
+  /* Profile */
+  .profile { text-align: center; padding: 8px 0 18px; }
+  .avatar { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 12px; background: linear-gradient(135deg, #1f3fd1, #7aa2ff); color: #fff; display: grid; place-items: center; font-family: var(--serif); font-size: 32px; }
+  .profile h2 { margin: 0; font-size: 20px; }
+  .profile .sub { margin: 4px 0 0; }
+  .stats { display: flex; justify-content: space-around; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 16px; }
+  .stats b { display: block; font-size: 18px; }
+  .stats span { font-size: 12px; color: var(--muted); }
+  .interests { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; }
+
+  /* Bottom pill nav */
+  .nav {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 4px; padding: 6px;
+    background: rgba(255,255,255,.62); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(0,0,0,.06); border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,.10);
+  }
+  .nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 76px; padding: 8px 0 6px; border-radius: 999px; color: var(--muted); font-size: 11px; transition: background .2s, color .2s; }
+  .nav button.on { background: rgba(31,63,209,.10); color: var(--ink); }
+  .nav svg { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- FLÖDE -->
+  <section class="screen active" id="feed">
+    <div class="top">
+      <h1 class="brand">Fresh <span>Ink</span></h1>
+      <p class="sub">Ny forskning, enkelt förklarad</p>
+      <input class="search" id="q" type="search" placeholder="Sök titel, ämne eller forskare" aria-label="Sök">
+      <div class="chips" id="chips" role="tablist"></div>
+    </div>
+    <div id="list"></div>
+    <p class="note">Prototyp · alla artiklar är påhittad exempeldata</p>
+  </section>
+
+  <!-- PUBLICERA -->
+  <section class="screen" id="post">
+    <div class="top"><h1 class="title">Dela forskning</h1><p class="sub">Publicera en artikel och förklara den enkelt</p></div>
+    <form id="form">
+      <label for="f-title">Titel</label>
+      <input id="f-title" required placeholder="Artikelns titel">
+      <label for="f-field">Ämne</label>
+      <select id="f-field"></select>
+      <label for="f-doi">DOI eller länk <small>(valfritt)</small></label>
+      <input id="f-doi" placeholder="10.1234/…">
+      <label for="f-simple">Enkelt förklarat <small>· för alla</small></label>
+      <textarea id="f-simple" required placeholder="Vad kom ni fram till, och varför spelar det roll? Skriv som till en vän."></textarea>
+      <label for="f-abstract">Abstract <small>· för forskare</small></label>
+      <textarea id="f-abstract" placeholder="Klistra in artikelns abstract"></textarea>
+      <button class="primary" type="submit">Publicera</button>
+    </form>
+  </section>
+
+  <!-- PROFIL -->
+  <section class="screen" id="profile">
+    <div class="top"><h1 class="title">Profil</h1></div>
+    <div class="profile">
+      <div class="avatar" aria-hidden="true">E</div>
+      <h2>Elin Sandberg</h2>
+      <p class="sub">Doktorand i neurovetenskap · Uppsala universitet</p>
+      <div class="interests"><span class="tag">Neurovetenskap</span><span class="tag">Psykologi</span><span class="tag">AI</span></div>
+      <div class="stats">
+        <div><b id="s-posts">0</b><span>Inlägg</span></div>
+        <div><b id="s-saved">0</b><span>Sparade</span></div>
+        <div><b>128</b><span>Följare</span></div>
+      </div>
+    </div>
+    <div class="seg" id="ptabs">
+      <button class="on" data-t="saved">Sparade</button>
+      <button data-t="mine">Mina inlägg</button>
+    </div>
+    <div id="plist"></div>
+  </section>
+
+  <!-- ARTIKELVY -->
+  <article class="sheet" id="sheet" aria-hidden="true"></article>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <nav class="nav" aria-label="Huvudmeny">
+    <button class="on" data-s="feed" aria-label="Flöde">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Flöde
+    </button>
+    <button data-s="post" aria-label="Publicera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Publicera
+    </button>
+    <button data-s="profile" aria-label="Profil">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.5-3.5 4.3-5 7.5-5s6 1.5 7.5 5"/></svg>Profil
+    </button>
+  </nav>
+</div>
+
+<script>
+const FIELDS = ["Medicin", "Klimat", "AI", "Psykologi", "Fysik", "Neurovetenskap"];
+
+// shortcut: in-memory demo data, swap for a real API (e.g. OpenAlex/arXiv) when going past prototype.
+let papers = [
+  { id: 1, field: "Neurovetenskap", journal: "Journal of Sleep Studies", date: "2 dagar sedan", read: 3,
+    title: "Korta tupplurar förbättrar minnet hos tonåringar",
+    simple: "Tonåringar som sov 20 minuter efter lunch kom ihåg 15 % mer av det de lärt sig under förmiddagen jämfört med de som var vakna.",
+    why: "Skolor kan behöva tänka om kring raster och schemaläggning.",
+    abstract: "We conducted a randomized controlled trial with 212 participants aged 14–17. Participants in the nap condition (20 min) showed significantly improved declarative memory consolidation (p < .01) relative to controls...",
+    authors: "A. Lind, M. Okafor, S. Berg", likes: 241, liked: false, saved: false, mine: false },
+  { id: 2, field: "Klimat", journal: "Nordic Climate Review", date: "3 dagar sedan", read: 4,
+    title: "Sjögräs binder mer kol än man tidigare trott",
+    simple: "Ängar av sjögräs längs Östersjökusten lagrar ungefär dubbelt så mycket kol i bottnen som tidigare uppskattningar visat.",
+    why: "Att skydda sjögräsängar kan vara ett billigt sätt att bromsa klimatförändringarna.",
+    abstract: "Sediment cores from 48 eelgrass meadows were analysed for organic carbon content. Mean stocks were 2.1× higher than previously reported regional estimates...",
+    authors: "K. Johansson, P. Nieminen", likes: 512, liked: false, saved: false, mine: false },
+  { id: 3, field: "AI", journal: "Proceedings of Applied ML", date: "5 dagar sedan", read: 5,
+    title: "Liten språkmodell hittar fel i röntgenbilder lika bra som läkare",
+    simple: "En AI-modell som tränats på 40 000 röntgenbilder upptäckte benbrott lika ofta som erfarna radiologer, men på en bråkdel av tiden.",
+    why: "Kan korta väntetider på akuten, men modellen behöver testas på fler sjukhus först.",
+    abstract: "We present a compact vision-language model (1.3B parameters) fine-tuned on 40k annotated radiographs. On a held-out test set, sensitivity for fracture detection was 0.94 (radiologists: 0.93)...",
+    authors: "J. Chen, L. Andersson, R. Patel", likes: 889, liked: false, saved: false, mine: false },
+  { id: 4, field: "Psykologi", journal: "Scandinavian Journal of Psychology", date: "1 vecka sedan", read: 3,
+    title: "Promenader i naturen minskar stress mer än stadspromenader",
+    simple: "Personer som gick 30 minuter i skog hade lägre nivåer av stresshormonet kortisol efteråt än de som gick lika länge i stadsmiljö.",
+    why: "Grönområden i städer kan vara en folkhälsofråga.",
+    abstract: "In a within-subjects design (n = 96), salivary cortisol was measured before and after 30-minute walks in forest versus urban environments...",
+    authors: "H. Virtanen, E. Moreau", likes: 330, liked: false, saved: false, mine: false },
+  { id: 5, field: "Fysik", journal: "Physical Letters Nordic", date: "1 vecka sedan", read: 6,
+    title: "Nytt material leder ström utan förlust vid högre temperatur",
+    simple: "Forskare har hittat ett material som blir supraledande – alltså leder el helt utan energiförlust – vid −70 °C, varmare än de flesta kända material.",
+    why: "Ett steg mot effektivare elnät och billigare MR-kameror.",
+    abstract: "We report superconductivity at 203 K in a hydride compound under moderate pressure. Resistance measurements and magnetic susceptibility confirm a Meissner transition...",
+    authors: "T. Nakamura, F. Holm", likes: 1204, liked: false, saved: false, mine: false },
+  { id: 6, field: "Medicin", journal: "Clinical Nutrition Today", date: "2 veckor sedan", read: 4,
+    title: "Fiberrik kost kopplas till bättre sömn",
+    simple: "Personer som åt mer fibrer sov djupare och vaknade färre gånger under natten, enligt en studie med över 2 000 deltagare.",
+    why: "Visar ett samband, inte orsak – men ger en idé om vad som kan testas vidare.",
+    abstract: "Cross-sectional analysis of 2,148 adults found dietary fibre intake positively associated with slow-wave sleep duration (β = 0.18) after adjustment for confounders...",
+    authors: "S. Ahmed, B. Karlsson", likes: 176, liked: false, saved: false, mine: false },
+];
+
+let filter = "Alla", query = "", ptab = "saved", nextId = 100;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const ICON = {
+  like: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  liked: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
+  saved: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11M7.5 8.5 12 4l4.5 4.5M5 14v5h14v-5"/></svg>',
+};
+
+function card(p) {
+  return `<div class="card" data-id="${p.id}">
+    <div class="meta"><span class="tag">${esc(p.field)}</span><span>${esc(p.journal)}</span><span>· ${esc(p.date)}</span></div>
+    <h2>${esc(p.title)}</h2>
+    <p>${esc(p.simple)}</p>
+    <div class="authors">${esc(p.authors)} · ${p.read} min läsning</div>
+    <div class="actions">
+      <button data-act="like" class="${p.liked ? "on" : ""}" aria-label="Gilla">${p.liked ? ICON.liked : ICON.like}${p.likes}</button>
+      <button data-act="save" class="${p.saved ? "on" : ""}" aria-label="Spara">${p.saved ? ICON.saved : ICON.save}${p.saved ? "Sparad" : "Spara"}</button>
+      <button data-act="share" aria-label="Dela">${ICON.share}Dela</button>
+    </div>
+  </div>`;
+}
+
+function render() {
+  $("#chips").innerHTML = ["Alla", ...FIELDS].map(f =>
+    `<button class="chip ${f === filter ? "on" : ""}" role="tab" aria-selected="${f === filter}" data-f="${f}">${f}</button>`).join("");
+  const q = query.toLowerCase();
+  const shown = papers.filter(p => (filter === "Alla" || p.field === filter) &&
+    (!q || [p.title, p.simple, p.authors, p.field, p.journal].join(" ").toLowerCase().includes(q)));
+  $("#list").innerHTML = shown.length ? shown.map(card).join("") : '<div class="empty">Inga artiklar matchar din sökning</div>';
+
+  const mine = papers.filter(p => p.mine), saved = papers.filter(p => p.saved);
+  $("#s-posts").textContent = mine.length;
+  $("#s-saved").textContent = saved.length;
+  const pl = ptab === "saved" ? saved : mine;
+  $("#plist").innerHTML = pl.length ? pl.map(card).join("") :
+    `<div class="empty">${ptab === "saved" ? "Spara artiklar från flödet så hamnar de här" : "Du har inte publicerat något än"}</div>`;
+}
+
+function openPaper(p, mode = "simple") {
+  const sh = $("#sheet");
+  sh.innerHTML = `<button class="back" data-close>‹ Tillbaka</button>
+    <div class="meta"><span class="tag">${esc(p.field)}</span><span>${esc(p.journal)}</span></div>
+    <h1>${esc(p.title)}</h1>
+    <div class="authors">${esc(p.authors)} · ${esc(p.date)}</div>
+    <div class="seg"><button data-mode="simple" class="${mode === "simple" ? "on" : ""}">Enkelt förklarat</button><button data-mode="abstract" class="${mode === "abstract" ? "on" : ""}">Abstract</button></div>
+    <div class="body">${esc(mode === "simple" ? p.simple : (p.abstract || "Inget abstract har lagts till."))}</div>
+    ${mode === "simple" && p.why ? `<div class="box"><b>Varför spelar det roll?</b>${esc(p.why)}</div>` : ""}
+    <a class="link" href="#" onclick="return false">Läs originalartikeln${p.doi ? " · " + esc(p.doi) : ""} ↗</a>`;
+  sh.dataset.id = p.id;
+  sh.classList.add("open");
+  sh.setAttribute("aria-hidden", "false");
+  sh.scrollTop = 0;
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+// One click handler for cards in feed + profile
+document.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (chip) { filter = chip.dataset.f; render(); return; }
+
+  const nav = e.target.closest(".nav button");
+  if (nav) {
+    document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b === nav));
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === nav.dataset.s));
+    $("#sheet").classList.remove("open");
+    return;
+  }
+
+  const pt = e.target.closest("#ptabs button");
+  if (pt) { ptab = pt.dataset.t; document.querySelectorAll("#ptabs button").forEach(b => b.classList.toggle("on", b === pt)); render(); return; }
+
+  if (e.target.closest("[data-close]")) { $("#sheet").classList.remove("open"); $("#sheet").setAttribute("aria-hidden", "true"); return; }
+  const mode = e.target.closest("[data-mode]");
+  if (mode) { openPaper(papers.find(p => p.id == $("#sheet").dataset.id), mode.dataset.mode); return; }
+
+  const c = e.target.closest(".card");
+  if (!c) return;
+  const p = papers.find(x => x.id == c.dataset.id);
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "like") { p.liked = !p.liked; p.likes += p.liked ? 1 : -1; render(); }
+  else if (act === "save") { p.saved = !p.saved; toast(p.saved ? "Sparad i din profil" : "Borttagen från sparade"); render(); }
+  else if (act === "share") toast("Länk kopierad");
+  else openPaper(p);
+});
+
+$("#q").addEventListener("input", e => { query = e.target.value; render(); });
+
+$("#f-field").innerHTML = FIELDS.map(f => `<option>${f}</option>`).join("");
+$("#form").addEventListener("submit", e => {
+  e.preventDefault();
+  papers.unshift({
+    id: nextId++, field: $("#f-field").value, journal: "Elin Sandberg", date: "Nyss", read: 2,
+    title: $("#f-title").value.trim(), simple: $("#f-simple").value.trim(), why: "",
+    abstract: $("#f-abstract").value.trim(), doi: $("#f-doi").value.trim(),
+    authors: "Elin Sandberg", likes: 0, liked: false, saved: false, mine: true,
+  });
+  e.target.reset();
+  filter = "Alla"; query = ""; $("#q").value = "";
+  render();
+  document.querySelector('.nav button[data-s="feed"]').click();
+  $("#feed").scrollTop = 0;
+  toast("Publicerad i flödet");
+});
+
+render();
+</script>
+</body>
+</html>
