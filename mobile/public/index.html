@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <script>
+      // Match the saved theme before the Expo bundle loads.
+      let theme;
+      try { theme = localStorage.getItem('fresh-ink.theme'); } catch {}
+      if (theme !== 'dark' && theme !== 'light') {
+        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.style.colorScheme = theme;
+      document.documentElement.style.backgroundColor = theme === 'dark' ? '#101114' : '#ffffff';
+    </script>
+    <style>
+      html, body, #root { height: 100%; }
+      body { overflow: hidden; margin: 0; }
+      #root { display: flex; flex: 1; }
+    </style>
+  </head>
+  <body><div id="root"></div></body>
+</html>
